@@ -5,7 +5,7 @@ import cloudinary
 from "../config/cloudinary.js";
 
 export const uploadToCloudinary =
-  (fileBuffer, folder, resourceType = "image") => {
+  (fileBuffer, folder, resourceType = "image", options = {}) => {
 
     return new Promise(
       (resolve, reject) => {
@@ -18,6 +18,8 @@ export const uploadToCloudinary =
 
               resource_type:
                 resourceType,
+
+              ...options,
             },
 
             (error, result) => {

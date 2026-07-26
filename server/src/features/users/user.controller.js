@@ -78,11 +78,28 @@ export const updateCurrentUser = async (req, res) => {
 
     let resumeUrl = undefined;
     if (resumeFile) {
-      // PDFs upload as "raw" resources on Cloudinary.
+      // PDFs upload as "raw" resources on Cloudinary. Raw uploads keep no format
+      // metadata, so the public_id must carry the ".pdf" extension itself —
+      // otherwise the delivery URL lacks it and the file is served as a generic
+      // download instead of a viewable PDF. Also give it a stable, per-user
+      // public_id so re-uploads overwrite in place instead of piling up random
+      // names.
+      const baseName =
+        (resumeFile.originalname || "resume.pdf")
+          .replace(/\.[^/.]+$/, "")
+          .replace(/[^\w.-]+/g, "-")
+          .slice(0, 80) || "resume";
+
       const uploadedResume = await uploadToCloudinary(
         resumeFile.buffer,
         "resumes",
-        "raw"
+        "raw",
+        {
+          public_id: `${req.user.userId}-${baseName}.pdf`,
+          use_filename: false,
+          unique_filename: false,
+          overwrite: true,
+        }
       );
       resumeUrl = uploadedResume.secure_url;
     } else if (remove_resume === "true" || remove_resume === true) {
