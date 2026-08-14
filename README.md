@@ -29,7 +29,3 @@ Setup, environment variables, and the API reference live in those two files.
 - **Analytics** — visits, unique visitors, click tracking, device/browser/country breakdown
 - **Bin** — soft delete with restore, purged after 30 days
 - **Avatar editor** — in-browser crop, rotate, filters, background removal
-
-## License
-
-ISC
