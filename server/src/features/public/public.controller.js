@@ -160,6 +160,7 @@ function buildPublicPortfolio(record) {
       startDate: exp.start_date,
       endDate: exp.end_date,
       isCurrent: exp.is_current,
+      featured: exp.featured,
       links: linksArrayToObject(exp.links),
     })),
     certificates: toArray(record.certificates).map((cert) => ({

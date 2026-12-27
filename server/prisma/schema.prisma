@@ -171,6 +171,8 @@ model Experience {
 
   is_current Boolean @default(false)
 
+  featured Boolean @default(false)
+
   links Json?
 
   images Json?
