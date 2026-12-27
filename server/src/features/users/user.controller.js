@@ -81,9 +81,8 @@ export const updateCurrentUser = async (req, res) => {
       // PDFs upload as "raw" resources on Cloudinary. Raw uploads keep no format
       // metadata, so the public_id must carry the ".pdf" extension itself —
       // otherwise the delivery URL lacks it and the file is served as a generic
-      // download instead of a viewable PDF. Also give it a stable, per-user
-      // public_id so re-uploads overwrite in place instead of piling up random
-      // names.
+      // download instead of a viewable PDF. Each user gets their own folder, so
+      // the file keeps a clean name and re-uploading the same name overwrites it.
       const baseName =
         (resumeFile.originalname || "resume.pdf")
           .replace(/\.[^/.]+$/, "")
@@ -92,10 +91,10 @@ export const updateCurrentUser = async (req, res) => {
 
       const uploadedResume = await uploadToCloudinary(
         resumeFile.buffer,
-        "resumes",
+        `resumes/${req.user.userId}`,
         "raw",
         {
-          public_id: `${req.user.userId}-${baseName}.pdf`,
+          public_id: `${baseName}.pdf`,
           use_filename: false,
           unique_filename: false,
           overwrite: true,
