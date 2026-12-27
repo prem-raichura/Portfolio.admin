@@ -6,6 +6,7 @@ import {
   MapPin,
   Monitor,
   Plus,
+  Star,
 } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
@@ -16,7 +17,7 @@ import DashboardLayout from "@layouts/DashboardLayout";
 import ExperienceCard from "@shared/components/cards/ExperienceCard";
 import { CardSkeletonGrid } from "@shared/components/ui/CardSkeletons";
 import PublishLoadingOverlay from "@shared/components/ui/PublishLoadingOverlay";
-import { getExperiences, deleteExperience } from "@features/experience/services/experience.service";
+import { getExperiences, deleteExperience, updateExperience } from "@features/experience/services/experience.service";
 import { matchesSearchText, normalizeSearchText } from "@shared/lib/globalSearch";
 
 interface ExperienceLink {
@@ -32,6 +33,7 @@ interface Experience {
   start_date: string;
   end_date?: string | null;
   is_current: boolean;
+  featured?: boolean;
   links?: unknown;
   images?: unknown;
   company: string;
@@ -134,6 +136,33 @@ function Experiences() {
       toast.error("Failed to delete experience");
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const setFeatured = (id: number, featured: boolean) =>
+    setExperiences((prev) =>
+      prev.map((exp) => (exp.id === id ? { ...exp, featured } : exp))
+    );
+
+  const handleToggleFeatured = async (experience: Experience) => {
+    const featured = !experience.featured;
+
+    // Optimistic update
+    setFeatured(experience.id, featured);
+
+    try {
+      const formData = new FormData();
+      formData.append("featured", String(featured));
+
+      const res = await updateExperience(experience.slug, formData);
+      if (!res?.success) throw new Error("Update failed");
+      toast.success(
+        `Experience ${featured ? "featured" : "unfeatured"} successfully`
+      );
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to update featured status");
+      setFeatured(experience.id, !featured);
     }
   };
 
@@ -368,6 +397,7 @@ function Experiences() {
                 start_date={exp.start_date}
                 end_date={exp.end_date}
                 is_current={exp.is_current}
+                featured={exp.featured}
                 location={exp.location}
                 mode={exp.mode}
                 images={getExperienceImages(exp)}
@@ -378,6 +408,7 @@ function Experiences() {
                 deleteAction={{
                   onClick: () => setExpToDelete(exp),
                 }}
+                onToggleFeatured={() => handleToggleFeatured(exp)}
               />
             </div>
           ))}
@@ -498,6 +529,38 @@ function Experiences() {
 
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-3 mt-4 lg:mt-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleFeatured(exp)}
+                    aria-label={
+                      exp.featured ? "Unfeature Experience" : "Feature Experience"
+                    }
+                    title={
+                      exp.featured ? "Unfeature Experience" : "Feature Experience"
+                    }
+                    className={`
+                      flex
+                      h-10
+                      w-10
+                      shrink-0
+                      items-center
+                      justify-center
+                      rounded-xl
+                      border
+                      transition-all
+                      ${
+                        exp.featured
+                          ? "border-amber-200 bg-amber-50 text-amber-500 hover:bg-amber-100"
+                          : "border-[var(--border-color)] text-gray-400 hover:bg-[var(--bg-secondary)]"
+                      }
+                    `}
+                  >
+                    <Star
+                      size={16}
+                      fill={exp.featured ? "currentColor" : "none"}
+                    />
+                  </button>
+
                   <button
                     onClick={() => navigate(`/experience/${exp.slug}/edit`)}
                     className="

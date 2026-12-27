@@ -58,6 +58,7 @@ function EditExperience() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [isCurrent, setIsCurrent] = useState(false);
+  const [featured, setFeatured] = useState(false);
 
   /* =========================
       WORKSPACE IMAGES
@@ -106,6 +107,7 @@ function EditExperience() {
           setLocation(exp.location || "");
           setMode(exp.mode || "on-site");
           setIsCurrent(exp.is_current || false);
+          setFeatured(exp.featured || false);
 
           if (exp.start_date) {
             const start = new Date(exp.start_date);
@@ -287,6 +289,7 @@ function EditExperience() {
       formData.append("mode", mode);
       formData.append("start_date", startDate);
       formData.append("is_current", String(isCurrent));
+      formData.append("featured", String(featured));
       
       if (isCurrent) {
         formData.append("end_date", "");
@@ -736,6 +739,47 @@ function EditExperience() {
                     transition-all
                     duration-300
                     ${isCurrent ? "right-1" : "left-1"}
+                  `}
+                />
+              </button>
+            </div>
+
+            {/* FEATURED TOGGLE */}
+            <div className="mt-6 flex items-center justify-between border-t border-[var(--border-color)] pt-6">
+              <div>
+                <h3 className="font-medium">Featured</h3>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Highlight this role on your portfolio
+                </p>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={featured}
+                aria-label="Featured"
+                onClick={() => setFeatured(!featured)}
+                className={`
+                  relative
+                  h-7
+                  w-12
+                  rounded-full
+                  transition-all
+                  duration-300
+                  ${featured ? "bg-[var(--button-primary)]" : "bg-gray-300"}
+                `}
+              >
+                <div
+                  className={`
+                    absolute
+                    top-1
+                    h-5
+                    w-5
+                    rounded-full
+                    bg-white
+                    transition-all
+                    duration-300
+                    ${featured ? "right-1" : "left-1"}
                   `}
                 />
               </button>

@@ -19,6 +19,7 @@ export const createExperience = async (req, res) => {
       start_date,
       end_date,
       is_current,
+      featured,
       links,
       company,
       location,
@@ -72,6 +73,7 @@ export const createExperience = async (req, res) => {
           start_date: start_date ? new Date(start_date) : null,
           end_date: end_date ? new Date(end_date) : null,
           is_current: is_current === "true" || is_current === true,
+          featured: featured === "true" || featured === true,
           links: links ? JSON.parse(links) : null,
           images: uploadedImages.length > 0 ? uploadedImages : null,
           company,
@@ -248,6 +250,9 @@ export const updateExperience = async (req, res) => {
           is_current: req.body.is_current !== undefined 
             ? req.body.is_current === "true" || req.body.is_current === true
             : existingExperience.is_current,
+          featured: req.body.featured !== undefined
+            ? req.body.featured === "true" || req.body.featured === true
+            : existingExperience.featured,
           links: req.body.links
             ? JSON.parse(req.body.links)
             : existingExperience.links,

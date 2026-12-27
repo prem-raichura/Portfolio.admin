@@ -4,6 +4,7 @@ import {
   MapPin,
   Monitor,
   Pencil,
+  Star,
   Trash2,
 } from "lucide-react";
 
@@ -25,12 +26,14 @@ interface ExperienceCardProps {
   start_date: string;
   end_date?: string | null;
   is_current?: boolean;
+  featured?: boolean;
   location?: string | null;
   mode?: string | null;
   images?: string[] | null;
   links?: ExperienceLink[] | null;
   editAction?: CardAction;
   deleteAction?: CardAction;
+  onToggleFeatured?: () => void;
 }
 
 function ExperienceCard({
@@ -40,12 +43,14 @@ function ExperienceCard({
   start_date,
   end_date,
   is_current,
+  featured,
   location,
   mode,
   images,
   links,
   editAction,
   deleteAction,
+  onToggleFeatured,
 }: ExperienceCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -232,6 +237,31 @@ function ExperienceCard({
 
           {/* Action buttons */}
           <div className="flex items-center gap-2">
+            {onToggleFeatured && (
+              <button
+                type="button"
+                onClick={onToggleFeatured}
+                aria-label={
+                  featured ? "Unfeature Experience" : "Feature Experience"
+                }
+                title={featured ? "Unfeature Experience" : "Feature Experience"}
+                className={`
+                  rounded-xl
+                  border
+                  p-2
+                  transition-all
+                  duration-300
+                  ${
+                    featured
+                      ? "border-amber-200 bg-amber-50 text-amber-500 hover:bg-amber-100"
+                      : "border-[var(--border-color)] text-gray-400 hover:bg-[var(--bg-secondary)]"
+                  }
+                `}
+              >
+                <Star size={16} fill={featured ? "currentColor" : "none"} />
+              </button>
+            )}
+
             {editAction && (
               <button
                 type="button"
