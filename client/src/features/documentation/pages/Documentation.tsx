@@ -667,7 +667,7 @@ document.getElementById("contact-form").addEventListener("submit", () => {
           {/* ── How Tracking Works ── */}
           <SectionHeading id="analytics-how-it-works">How Tracking Works</SectionHeading>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-            The system tracks two categories of events — one automatic and five that you fire manually from your external portfolio site:
+            The system tracks two categories of events — one automatic and six that you fire manually from your external portfolio site:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
@@ -676,7 +676,7 @@ document.getElementById("contact-form").addEventListener("submit", () => {
                 <p className="text-[12px] font-semibold text-[var(--text-primary)]">Automatic — Portfolio Visit</p>
               </div>
               <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
-                Every time your external site calls <code className="rounded bg-[var(--bg-secondary)] px-1 font-mono text-[var(--accent)]">GET /api/public</code>, the server automatically queues a <code className="rounded bg-[var(--bg-secondary)] px-1 font-mono text-[var(--accent)]">portfolio_visit</code> event. No extra code needed on your site.
+                Every time your external site calls <code className="rounded bg-[var(--bg-secondary)] px-1 font-mono text-[var(--accent)]">GET /api/public</code>, the server automatically records a <code className="rounded bg-[var(--bg-secondary)] px-1 font-mono text-[var(--accent)]">portfolio_visit</code> event. No extra code needed on your site. If your site calls PortOS from its own server or caches the answer, send the header <code className="rounded bg-[var(--bg-secondary)] px-1 font-mono text-[var(--accent)]">x-track-visit: false</code> and report each visit with <code className="rounded bg-[var(--bg-secondary)] px-1 font-mono text-[var(--accent)]">POST /api/analytics/portfolio-visit</code> instead.
               </p>
             </div>
             <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
@@ -689,14 +689,14 @@ document.getElementById("contact-form").addEventListener("submit", () => {
               </p>
             </div>
           </div>
-          <Callout variant="info" icon={<Info size={14} />} title="Background processing">
-            All tracking events are processed asynchronously via a BullMQ job queue. Your portfolio visitors experience zero latency — the tracking write happens in a background worker after the HTTP response is already returned.
+          <Callout variant="info" icon={<Info size={14} />} title="How events are saved">
+            On Vercel each event is saved before the response is returned. On an always-on server a BullMQ worker saves it in the background. Send events without waiting for the answer, so visitors never notice them.
           </Callout>
 
           {/* ── Event Endpoints ── */}
           <SectionHeading id="analytics-events">Event Endpoints</SectionHeading>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-            Five POST endpoints correspond to the five interaction types you can track. All use the same <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">x-api-key</code> authentication header.
+            Six POST endpoints correspond to the events you can report. All use the same <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">x-api-key</code> authentication header.
           </p>
           <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
             <table className="w-full text-left text-xs">
@@ -709,6 +709,7 @@ document.getElementById("contact-form").addEventListener("submit", () => {
               </thead>
               <tbody>
                 {[
+                  { method: "POST", path: "/api/analytics/portfolio-visit",    event: "Visit reported by your own server" },
                   { method: "POST", path: "/api/analytics/github-click",       event: "GitHub repository link click" },
                   { method: "POST", path: "/api/analytics/live-demo-click",    event: "Live demo / preview link click" },
                   { method: "POST", path: "/api/analytics/resume-download",    event: "Resume file download" },
@@ -748,6 +749,9 @@ document.getElementById("contact-form").addEventListener("submit", () => {
                   { field: "project_id",   type: "number", desc: "Database ID of the project — for project/demo/github events" },
                   { field: "project_slug", type: "string", desc: "URL-safe slug of the project (e.g. \"portos-cli\")" },
                   { field: "session_id",   type: "string", desc: "UUID for grouping multiple events from one visitor session" },
+                  { field: "visitor_id",   type: "string", desc: "Stable, anonymous ID of the visitor — needed to count unique visitors" },
+                  { field: "user_agent",   type: "string", desc: "Visitor's browser string — send it when your server makes the call" },
+                  { field: "country",      type: "string", desc: 'Visitor\'s two-letter country code (e.g. "IN") — only used together with user_agent' },
                   { field: "metadata",     type: "object", desc: "Any additional JSON data you want to attach to the event" },
                 ].map(({ field, type, desc }, i) => (
                   <tr key={field} className={`bg-[var(--bg-card)] ${i > 0 ? "border-t border-[var(--border-color)]" : ""}`}>
@@ -797,7 +801,7 @@ document.getElementById("contact-form").addEventListener("submit", () => {
           {/* ── Tracking Responses ── */}
           <SectionHeading id="analytics-responses">Tracking Responses</SectionHeading>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-            All five tracking endpoints return the same lightweight JSON envelope on success. The message text varies per endpoint.
+            All tracking endpoints return the same lightweight JSON envelope on success. The message text varies per endpoint.
           </p>
           <div className="overflow-hidden rounded-xl border border-[var(--border-color)]">
             <div className="border-b border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-2.5 flex items-center justify-between">
@@ -806,6 +810,7 @@ document.getElementById("contact-form").addEventListener("submit", () => {
             </div>
             <div className="space-y-0">
               {[
+                { endpoint: "portfolio-visit",    message: "Portfolio visit tracked" },
                 { endpoint: "github-click",       message: "Github click tracked" },
                 { endpoint: "live-demo-click",     message: "Live demo click tracked" },
                 { endpoint: "resume-download",     message: "Resume download tracked" },

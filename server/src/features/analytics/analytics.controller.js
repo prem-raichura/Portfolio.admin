@@ -1,34 +1,16 @@
 import crypto from "crypto";
 
 import {
-  analyticsQueue,
-} from "../../jobs/analytics/analytics.queue.js";
+  trackEvent,
+} from "../../jobs/analytics/analytics.events.js";
 
-function parseDeviceInfo(userAgent = "") {
-  const ua = userAgent.toLowerCase();
+import {
+  parseDeviceInfo,
+} from "../../shared/utils/deviceInfo.js";
 
-  const device_type =
-    /mobile|iphone|android/.test(ua)
-      ? "mobile"
-      : /ipad|tablet/.test(ua)
-        ? "tablet"
-        : "desktop";
-
-  let browser = "unknown";
-  if (ua.includes("edg/")) browser = "edge";
-  else if (ua.includes("chrome/")) browser = "chrome";
-  else if (ua.includes("firefox/")) browser = "firefox";
-  else if (ua.includes("safari/")) browser = "safari";
-
-  let os = "unknown";
-  if (ua.includes("windows")) os = "windows";
-  else if (ua.includes("mac os") || ua.includes("macintosh")) os = "macos";
-  else if (ua.includes("android")) os = "android";
-  else if (ua.includes("iphone") || ua.includes("ipad") || ua.includes("ios")) os = "ios";
-  else if (ua.includes("linux")) os = "linux";
-
-  return { device_type, browser, os };
-}
+// The database columns have a maximum length.
+const limit = (value, max) =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 
 function getCountry(req) {
   const headerCountry =
@@ -42,22 +24,37 @@ function getCountry(req) {
   return value ? value.toUpperCase() : null;
 }
 
+/**
+ * A portfolio that calls PortOS from its own server sends the visitor's details in
+ * the body (user_agent, country, referrer). Without them the request itself is the visitor.
+ */
 function buildTrackingMeta(req, extra = {}) {
-  const userAgent = req.headers["user-agent"] || "";
-  const country = getCountry(req);
-  const referrer = req.headers.referer || req.headers.referrer || null;
-  const ip_address =
-    req.headers["x-forwarded-for"]?.split(",")[0]?.trim() ||
-    req.socket?.remoteAddress ||
-    req.ip ||
-    null;
+  const body = req.body || {};
+  const fromServer = Boolean(limit(body.user_agent, 500));
+
+  const userAgent = fromServer
+    ? limit(body.user_agent, 500)
+    : limit(req.headers["user-agent"], 500) || "";
+  const country = fromServer
+    ? limit(body.country, 2)?.toUpperCase() || null
+    : getCountry(req);
+  const referrer = limit(
+    fromServer ? body.referrer : req.headers.referer || req.headers.referrer,
+    500
+  );
+  const ip_address = fromServer
+    ? null // it would be the address of the portfolio's server
+    : req.headers["x-forwarded-for"]?.split(",")[0]?.trim() ||
+      req.socket?.remoteAddress ||
+      req.ip ||
+      null;
 
   return {
-    session_id: req.body.session_id || crypto.randomUUID(),
-    visitor_id: req.body.visitor_id || null,
-    path: req.body.path || req.originalUrl || null,
+    session_id: limit(body.session_id, 255) || crypto.randomUUID(),
+    visitor_id: limit(body.visitor_id, 255),
+    path: limit(body.path, 500) || req.originalUrl || null,
     referrer,
-    source: req.body.source || (referrer ? "referral" : "direct"),
+    source: limit(body.source, 100) || (referrer ? "referral" : "direct"),
     country,
     ip_address,
     user_agent: userAgent,
@@ -66,11 +63,36 @@ function buildTrackingMeta(req, extra = {}) {
   };
 }
 
+export const trackPortfolioVisit = async (req, res) => {
+  try {
+    const user = req.apiUser;
+
+    await trackEvent("trackPortfolioVisit", {
+      user_id: user.id,
+      ...buildTrackingMeta(req, {
+        metadata: req.body.metadata || null,
+      }),
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Portfolio visit tracked",
+    });
+  } catch (error) {
+    console.log(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Server Error",
+    });
+  }
+};
+
 export const trackGithubClick = async (req, res) => {
   try {
     const user = req.apiUser;
 
-    await analyticsQueue.add(
+    await trackEvent(
       "githubClick",
       {
         user_id: user.id,
@@ -79,9 +101,6 @@ export const trackGithubClick = async (req, res) => {
           project_slug: req.body.project_slug || null,
           metadata: req.body.metadata || null,
         }),
-      },
-      {
-        attempts: 3,
       }
     );
 
@@ -103,7 +122,7 @@ export const trackLiveDemoClick = async (req, res) => {
   try {
     const user = req.apiUser;
 
-    await analyticsQueue.add(
+    await trackEvent(
       "liveDemoClick",
       {
         user_id: user.id,
@@ -112,9 +131,6 @@ export const trackLiveDemoClick = async (req, res) => {
           project_slug: req.body.project_slug || null,
           metadata: req.body.metadata || null,
         }),
-      },
-      {
-        attempts: 3,
       }
     );
 
@@ -136,16 +152,13 @@ export const trackResumeDownload = async (req, res) => {
   try {
     const user = req.apiUser;
 
-    await analyticsQueue.add(
+    await trackEvent(
       "resumeDownload",
       {
         user_id: user.id,
         ...buildTrackingMeta(req, {
           metadata: req.body.metadata || null,
         }),
-      },
-      {
-        attempts: 3,
       }
     );
 
@@ -167,7 +180,7 @@ export const trackProjectClick = async (req, res) => {
   try {
     const user = req.apiUser;
 
-    await analyticsQueue.add(
+    await trackEvent(
       "projectClick",
       {
         user_id: user.id,
@@ -176,9 +189,6 @@ export const trackProjectClick = async (req, res) => {
           project_slug: req.body.project_slug || null,
           metadata: req.body.metadata || null,
         }),
-      },
-      {
-        attempts: 3,
       }
     );
 
@@ -200,16 +210,13 @@ export const trackContactSubmission = async (req, res) => {
   try {
     const user = req.apiUser;
 
-    await analyticsQueue.add(
+    await trackEvent(
       "contactSubmission",
       {
         user_id: user.id,
         ...buildTrackingMeta(req, {
           metadata: req.body.metadata || null,
         }),
-      },
-      {
-        attempts: 3,
       }
     );
 

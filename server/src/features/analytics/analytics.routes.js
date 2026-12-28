@@ -1,6 +1,7 @@
 import express from "express";
 
 import {
+  trackPortfolioVisit,
   trackGithubClick,
   trackLiveDemoClick,
   trackResumeDownload,
@@ -13,6 +14,12 @@ import {
 } from "../../shared/middleware/auth/apiKey.middleware.js";
 
 const router = express.Router();
+
+router.post(
+  "/portfolio-visit",
+  validateApiKey,
+  trackPortfolioVisit
+);
 
 router.post(
   "/github-click",
