@@ -5,34 +5,12 @@ import { prisma } from "../../config/db.js";
 import { redis } from "../../config/redis.js";
 
 import {
-  analyticsQueue,
-} from "../../jobs/analytics/analytics.queue.js";
+  trackEvent,
+} from "../../jobs/analytics/analytics.events.js";
 
-function parseDeviceInfo(userAgent = "") {
-  const ua = userAgent.toLowerCase();
-
-  const device_type =
-    /mobile|iphone|android/.test(ua)
-      ? "mobile"
-      : /ipad|tablet/.test(ua)
-        ? "tablet"
-        : "desktop";
-
-  let browser = "unknown";
-  if (ua.includes("edg/")) browser = "edge";
-  else if (ua.includes("chrome/")) browser = "chrome";
-  else if (ua.includes("firefox/")) browser = "firefox";
-  else if (ua.includes("safari/")) browser = "safari";
-
-  let os = "unknown";
-  if (ua.includes("windows")) os = "windows";
-  else if (ua.includes("mac os") || ua.includes("macintosh")) os = "macos";
-  else if (ua.includes("android")) os = "android";
-  else if (ua.includes("iphone") || ua.includes("ipad") || ua.includes("ios")) os = "ios";
-  else if (ua.includes("linux")) os = "linux";
-
-  return { device_type, browser, os };
-}
+import {
+  parseDeviceInfo,
+} from "../../shared/utils/deviceInfo.js";
 
 function getCountry(req) {
   const headerCountry =
@@ -176,33 +154,34 @@ function buildPublicPortfolio(record) {
   };
 }
 
+// Reading the portfolio counts as a visit. A site that reports its visits itself
+// (POST /api/analytics/portfolio-visit) sends "x-track-visit: false" here.
+async function trackVisit(req, user) {
+  if (req.headers["x-track-visit"] === "false") return;
+
+  try {
+    const meta = getRequestMeta(req, user);
+
+    await trackEvent("trackPortfolioVisit", {
+      user_id: user.id,
+      path: req.originalUrl || "/",
+      source: meta.referrer ? "referral" : "direct",
+      ...meta,
+    });
+  } catch (error) {
+    // Statistics must never stop the portfolio from loading.
+    console.log(error);
+  }
+}
+
 export const getPublicPortfolio = async (req, res) => {
   try {
     const user = req.apiUser;
-    const requestMeta = getRequestMeta(req, user);
-
     const cacheKey = `portfolio:${user.id}`;
     const cachedPortfolio = await redis.get(cacheKey);
 
     if (cachedPortfolio) {
-      await analyticsQueue.add(
-        "trackPortfolioVisit",
-        {
-          user_id: user.id,
-          username: user.username,
-          source: "redis-cache",
-          path: req.originalUrl || "/",
-          timestamp: new Date(),
-          ...requestMeta,
-        },
-        {
-          attempts: 3,
-          backoff: {
-            type: "exponential",
-            delay: 2000,
-          },
-        }
-      );
+      await trackVisit(req, user);
 
       return res.status(200).json({
         success: true,
@@ -261,24 +240,7 @@ export const getPublicPortfolio = async (req, res) => {
       EX: 3600,
     });
 
-    await analyticsQueue.add(
-      "trackPortfolioVisit",
-      {
-        user_id: user.id,
-        username: user.username,
-        source: requestMeta.referrer ? "referral" : "direct",
-        path: req.originalUrl || "/",
-        timestamp: new Date(),
-        ...requestMeta,
-      },
-      {
-        attempts: 3,
-        backoff: {
-          type: "exponential",
-          delay: 2000,
-        },
-      }
-    );
+    await trackVisit(req, user);
 
     return res.status(200).json({
       success: true,

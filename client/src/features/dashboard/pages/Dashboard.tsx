@@ -423,6 +423,12 @@ export default function Dashboard() {
       accent: "linear-gradient(135deg,#10b981,#059669)",
     },
     {
+      title: "Live Demo Clicks",
+      value: formatCount(safeNumber(summary.liveDemoClicks)),
+      icon: <ExternalLink size={18} />,
+      accent: "linear-gradient(135deg,#f59e0b,#ef4444)",
+    },
+    {
       title: "Resume Downloads",
       value: formatCount(safeNumber(summary.resumeDownloads)),
       icon: <Download size={18} />,
@@ -571,7 +577,14 @@ export default function Dashboard() {
       </div>
 
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+      {/* Seven analytics cards fill the grid because the first one is two columns wide */}
+      <div
+        className={`mb-6 grid grid-cols-2 gap-3 ${
+          dashboardView === "analytics"
+            ? "lg:grid-cols-4 [&>:first-child]:col-span-2"
+            : "lg:grid-cols-3"
+        }`}
+      >
         {(dashboardView === "analytics" ? analyticsCards : addedCards).map((card) => (
           <KpiCard
             key={card.title}
@@ -768,7 +781,7 @@ export default function Dashboard() {
                 tick={{ fontSize: 12, fill: "var(--text-secondary)" }}
                 axisLine={false}
                 tickLine={false}
-                width={70}
+                width={110}
               />
               <Tooltip content={<ChartTooltip />} />
               <Bar dataKey="visits" name="Visits" radius={[0, 6, 6, 0]} maxBarSize={18}>

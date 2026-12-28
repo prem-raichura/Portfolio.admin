@@ -179,8 +179,9 @@ export const getDashboardAnalytics = async (req, res) => {
       }),
     ]);
 
-    const projectCount = projects.filter(p => (p.type || "").toLowerCase().includes("project")).length;
+    // Every type except research is a project: project, website, webapp, app, api, models, setup.
     const researchCount = projects.filter(p => (p.type || "").toLowerCase().includes("research")).length;
+    const projectCount = projects.length - researchCount;
     const achievementCount = certificates.filter(c => (c.type || "").toLowerCase().includes("achievement")).length;
     const certificationCount = certificates.filter(c => (c.type || "").toLowerCase().includes("certificate")).length;
 
