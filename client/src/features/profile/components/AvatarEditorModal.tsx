@@ -160,7 +160,8 @@ function AvatarEditorModal({
         rotation,
         filters,
       });
-      const file = new File([blob], "avatar.png", { type: "image/png" });
+      const extension = blob.type.replace("image/", "").replace("jpeg", "jpg");
+      const file = new File([blob], `avatar.${extension}`, { type: blob.type });
       onConfirm(file);
     } catch (error) {
       console.error(error);

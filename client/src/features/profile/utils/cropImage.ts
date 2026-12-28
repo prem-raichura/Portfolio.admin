@@ -1,10 +1,18 @@
 /**
  * Canvas helpers for the avatar editor.
  *
- * Produces a cropped PNG blob from the crop rectangle reported by
- * react-easy-crop, applying rotation and CSS filters. PNG output
- * preserves transparency created by background removal.
+ * Produces a cropped image blob from the crop rectangle reported by
+ * react-easy-crop, applying rotation and CSS filters.
+ *
+ * The server runs on Vercel, which rejects request bodies above 4.5 MB. A
+ * full-size PNG of a normal camera photo is about 15 MB, so the result is
+ * scaled down to MAX_SIDE and saved as WebP, which is small and keeps the
+ * transparency created by background removal.
  */
+
+/** Longest side of the saved avatar, in pixels. */
+const MAX_SIDE = 1600;
+const QUALITY = 0.9;
 
 export interface Area {
   x: number;
@@ -52,8 +60,32 @@ const filterString = (filters?: EditFilters) => {
   return `brightness(${filters.brightness}) contrast(${filters.contrast}) grayscale(${filters.grayscale})`;
 };
 
+const toBlob = (
+  canvas: HTMLCanvasElement,
+  type: string
+): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("Canvas is empty"));
+      },
+      type,
+      QUALITY
+    );
+  });
+
+const hasTransparency = (ctx: CanvasRenderingContext2D) => {
+  const { width, height } = ctx.canvas;
+  const { data } = ctx.getImageData(0, 0, width, height);
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 255) return true;
+  }
+  return false;
+};
+
 /**
- * Returns a cropped PNG Blob built from the source image and crop rectangle.
+ * Returns a cropped image Blob built from the source image and crop rectangle.
  * `croppedAreaPixels` come from react-easy-crop's onCropComplete.
  */
 export const getCroppedImg = async (
@@ -87,9 +119,14 @@ export const getCroppedImg = async (
   const cropCtx = cropCanvas.getContext("2d");
   if (!cropCtx) throw new Error("Could not get 2D context");
 
-  cropCanvas.width = Math.round(croppedAreaPixels.width);
-  cropCanvas.height = Math.round(croppedAreaPixels.height);
+  const scale = Math.min(
+    1,
+    MAX_SIDE / Math.max(croppedAreaPixels.width, croppedAreaPixels.height)
+  );
+  cropCanvas.width = Math.max(1, Math.round(croppedAreaPixels.width * scale));
+  cropCanvas.height = Math.max(1, Math.round(croppedAreaPixels.height * scale));
 
+  cropCtx.imageSmoothingQuality = "high";
   cropCtx.filter = filterString(filters);
   cropCtx.drawImage(
     canvas,
@@ -99,14 +136,14 @@ export const getCroppedImg = async (
     Math.round(croppedAreaPixels.height),
     0,
     0,
-    Math.round(croppedAreaPixels.width),
-    Math.round(croppedAreaPixels.height)
+    cropCanvas.width,
+    cropCanvas.height
   );
 
-  return new Promise((resolve, reject) => {
-    cropCanvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("Canvas is empty"));
-    }, "image/png");
-  });
+  const blob = await toBlob(cropCanvas, "image/webp");
+  if (blob.type === "image/webp") return blob;
+
+  // Safari cannot write WebP and returns a PNG instead. Without transparency a
+  // JPEG is the smaller choice.
+  return hasTransparency(cropCtx) ? blob : toBlob(cropCanvas, "image/jpeg");
 };
