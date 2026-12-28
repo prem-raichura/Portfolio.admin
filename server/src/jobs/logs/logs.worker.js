@@ -4,60 +4,16 @@ import {
   queueConnection,
 } from "../../config/queue.js";
 
-import { prisma } from "../../config/db.js";
+import { saveRequestLog } from "./logs.store.js";
 
-const logsWorker =
-  new Worker(
-    "logsQueue",
-
-    async (job) => {
-
-      const {
-        user_id,
-        api_key_id,
-        route,
-        method,
-        status_code,
-        request_data,
-        response_data,
-        ip_address,
-        response_time,
-      } = job.data;
-
-      await prisma.logs.create({
-        data: {
-          user_id:
-            user_id || null,
-
-          api_key_id:
-            api_key_id || null,
-
-          route,
-
-          method,
-
-          status_code,
-
-          request_data,
-
-          response_data,
-
-          ip_address,
-
-          response_time,
-        },
-      });
-
-      console.log(
-        `Log stored for ${route}`
-      );
-    },
-
-    {
-      connection:
-        queueConnection,
-    }
-  );
+const logsWorker = new Worker(
+  "logsQueue",
+  // The log keeps the time of the request, even when it waited in the queue.
+  (job) => saveRequestLog({ ...job.data, timestamp: job.timestamp }),
+  {
+    connection: queueConnection,
+  }
+);
 
 logsWorker.on(
   "completed",

@@ -2,9 +2,11 @@ import crypto from "crypto";
 
 import { prisma } from "../../../config/db.js";
 
+import { waitUntil } from "@vercel/functions";
+
 import {
-  logsQueue,
-} from "../../../jobs/logs/logs.queue.js";
+  recordRequest,
+} from "../../../jobs/logs/logs.store.js";
 
 export const apiGateway = async (
   req,
@@ -117,98 +119,44 @@ ${new Date().toLocaleString(
       );
     };
 
-  res.on(
-    "finish",
+  const storeLog = async () => {
+    const ignoredRoutes = [
+      "/api/logs",
+      "/api/analytics",
+      "/ping",
+    ];
 
-    async () => {
-
-      try {
-
-        const responseTime =
-            Date.now() - startTime;
-
-          const ignoredRoutes = [
-            "/api/logs",
-            "/api/analytics",
-            "/ping",
-          ];
-
-          if (
-            ignoredRoutes.some(
-              (route) =>
-                req.originalUrl.startsWith(
-                  route
-                )
-            )
-          ) {
-
-            return;
-          }
-
-        await logsQueue.add(
-          "storeApiLog",
-
-          {
-            user_id:
-              req.user?.userId ||
-              apiUserId ||
-              null,
-
-            api_key_id:
-              apiKeyId ||
-              null,
-
-            route:
-              req.originalUrl,
-
-            method:
-              req.method,
-
-            status_code:
-              res.statusCode,
-
-            request_data:
-              req.body || null,
-
-            response_data:
-              responseBody || null,
-
-            ip_address:
-              req.ip,
-
-            response_time:
-              responseTime,
-          },
-
-          {
-            attempts: 3,
-
-            backoff: {
-              type:
-                "exponential",
-
-              delay: 2000,
-            },
-
-            removeOnComplete: 100,
-
-            removeOnFail: 500,
-          }
-        );
-
-      } catch (error) {
-
-        console.log(`
-====================================
-
-Gateway Logging Failed
-
-====================================
-`);
-
-        console.log(error);
-      }
+    if (
+      !res.writableFinished ||
+      ignoredRoutes.some((route) => req.originalUrl.startsWith(route))
+    ) {
+      return;
     }
+
+    try {
+      await recordRequest({
+        user_id: req.user?.userId || apiUserId || null,
+        api_key_id: apiKeyId || null,
+        route: req.originalUrl,
+        method: req.method,
+        status_code: res.statusCode,
+        request_data: req.body || null,
+        response_data: responseBody || null,
+        ip_address: req.ip,
+        response_time: Date.now() - startTime,
+      });
+    } catch (error) {
+      console.log("Gateway Logging Failed");
+      console.log(error);
+    }
+  };
+
+  // Vercel can pause the function as soon as the answer is sent.
+  // waitUntil keeps it running until the log is saved.
+  waitUntil(
+    new Promise((resolve) => {
+      res.once("close", () => resolve(storeLog()));
+    })
   );
 
   next();
