@@ -20,20 +20,23 @@ import {
   updateProject,
 } from "@features/projects/services/project.service";
 
+import {
+  LINK_OPTIONS,
+  isRepeatable,
+  lacksName,
+  toSavedLinks,
+} from "@features/projects/projectLinks";
+
+import type {
+  ProjectLink,
+} from "@features/projects/projectLinks";
+
 import { toast } from "react-hot-toast";
 import { isAxiosError } from "axios";
 import { useParams, useNavigate } from "react-router-dom";
 
 import DashboardLayout from "@layouts/DashboardLayout";
 import PublishLoadingOverlay from "@shared/components/ui/PublishLoadingOverlay";
-
-const LINK_OPTIONS = [
-  { value: "github", label: "GitHub" },
-  { value: "live", label: "Live Demo" },
-  { value: "figma", label: "Figma" },
-  { value: "youtube", label: "YouTube" },
-  { value: "docs", label: "Documentation" },
-];
 
 const createSlug = (
   value: string
@@ -122,7 +125,7 @@ function EditProject() {
   ========================= */
 
   const [links, setLinks] =
-    useState([
+    useState<ProjectLink[]>([
       {
         key: "github",
         value: "",
@@ -388,6 +391,11 @@ function EditProject() {
       return;
     }
 
+    if (lacksName(links)) {
+      toast.error("Give each Play Store app a name");
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -418,10 +426,8 @@ function EditProject() {
       formData.append(
         "links",
         JSON.stringify(
-          links.filter(
-            (link) => link.value.trim()
-          )
-        )
+        toSavedLinks(links)
+      )
       );
 
       if (thumbnail) {
@@ -984,7 +990,7 @@ function EditProject() {
                           {LINK_OPTIONS.map((opt) => {
                             const isUsed = selectedKeys.includes(opt.value);
                             const isThis = link.key === opt.value;
-                            if (isUsed && !isThis) return null;
+                            if (isUsed && !isThis && !isRepeatable(opt.value)) return null;
                             return (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
@@ -995,9 +1001,41 @@ function EditProject() {
 
                       </div>
 
+                      {/* Name */}
+
+                      {isRepeatable(link.key) && (
+                        <div className="md:col-span-3">
+
+                          <input
+                            type="text"
+                            value={link.name || ""}
+                            onChange={(e) =>
+                              updateLink(
+                                index,
+                                "name",
+                                e.target.value
+                              )
+                            }
+                            aria-label="App name"
+                            placeholder="App name"
+                            className="
+                              w-full
+                              rounded-xl
+                              border
+                              border-[var(--border-color)]
+                              bg-[var(--bg-card)]
+                              px-4
+                              py-3
+                              outline-none
+                            "
+                          />
+
+                        </div>
+                      )}
+
                       {/* URL */}
 
-                      <div className="md:col-span-8">
+                      <div className={isRepeatable(link.key) ? "md:col-span-5" : "md:col-span-8"}>
 
                         <input
                           required
