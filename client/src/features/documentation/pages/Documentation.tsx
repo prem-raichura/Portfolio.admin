@@ -201,7 +201,14 @@ export default function Documentation() {
           "github": "https://github.com/janedoe/portos-cli",
           "live": "https://cli.portos.dev",
           "demo": "https://cli.portos.dev"
-        }
+        },
+        "downloads": [
+          {
+            "store": "playstore",
+            "name": "PortOS",
+            "url": "https://play.google.com/store/apps/details?id=dev.portos.app"
+          }
+        ]
       }
     ],
     "experience": [
@@ -480,7 +487,7 @@ document.getElementById("contact-form").addEventListener("submit", () => {
           <SectionHeading id="creating-project">Creating Showcase Cards</SectionHeading>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">Add a project card by specifying a title and a description. PortOS automatically generates a URL-safe slug (e.g. <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">portos-cli</code>). Upload a thumbnail card or mock image which gets compressed automatically to the WebP format for fast delivery.</p>
           <SectionHeading id="managing-metadata">Managing Hyperlinks &amp; Tags</SectionHeading>
-          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">For each project, assign a GitHub repo URL and a Live Demo URL, plus the tech stack tags (e.g. Node, Tailwind, React). In the API these arrive as <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">techStack</code> (array) and a <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">links</code> object (the live link is exposed as both <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">links.live</code> and <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">links.demo</code>). Each project also carries <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">type</code> (project/research) and <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">thumbnail</code> — derive category filters from <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">techStack</code>/<code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">type</code>.</p>
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">For each project, assign a GitHub repo URL and a Live Demo URL, one or more Play Store links with a name each, plus the tech stack tags (e.g. Node, Tailwind, React). In the API these arrive as <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">techStack</code> (array) and a <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">links</code> object (the live link is exposed as both <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">links.live</code> and <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">links.demo</code>). Each project also carries <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">type</code> (project/research) and <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">thumbnail</code> — derive category filters from <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">techStack</code>/<code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">type</code>.</p>
           <SectionHeading id="featured-flag">Featured Projects Pinning</SectionHeading>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">Toggle the <strong className="text-[var(--text-primary)]">Featured</strong> switch on your highest quality projects. This flags the project as <code className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent)]">featured: true</code> in the API response, allowing your portfolio layout to pin these highlight cards to the front page or list them in a hero grid.</p>
         </div>

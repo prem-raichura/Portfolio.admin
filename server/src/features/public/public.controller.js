@@ -67,6 +67,8 @@ function toArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
+const STORES = ["playstore"];
+
 // Projects/experiences store links as [{ key, value }]. The portfolio wants an
 // object; the "live" demo link is also exposed as `demo`.
 function linksArrayToObject(links) {
@@ -74,11 +76,18 @@ function linksArrayToObject(links) {
 
   const out = {};
   for (const link of links) {
-    if (!link || !link.key || !link.value) continue;
+    if (!link || !link.key || !link.value || STORES.includes(link.key)) continue;
     out[link.key] = link.value;
     if (link.key === "live") out.demo = link.value;
   }
   return out;
+}
+
+// A project can have several apps in a store, so these stay a list, each with its name.
+function linksToDownloads(links) {
+  return toArray(links)
+    .filter((link) => link && link.value && STORES.includes(link.key))
+    .map((link) => ({ store: link.key, name: link.name || null, url: link.value }));
 }
 
 // Skills may be a legacy flat string[] or the grouped [{category, items}] shape.
@@ -126,6 +135,7 @@ function buildPublicPortfolio(record) {
       date: project.date_time,
       techStack: toArray(project.tags),
       links: linksArrayToObject(project.links),
+      downloads: linksToDownloads(project.links),
     })),
     experience: toArray(record.experiences).map((exp) => ({
       company: exp.company,

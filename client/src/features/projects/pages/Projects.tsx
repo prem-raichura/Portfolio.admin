@@ -22,6 +22,7 @@ import ImportGithubModal from "@features/projects/components/ImportGithubModal";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { getProjects, deleteProject, updateProject } from "@features/projects/services/project.service";
+import type { ProjectLink } from "@features/projects/projectLinks";
 import { matchesSearchText, normalizeSearchText } from "@shared/lib/globalSearch";
 
 interface Project {
@@ -41,10 +42,8 @@ interface Project {
   created_at?: string | null;
 }
 
-interface ProjectLink {
-  key: string;
-  value: string;
-}
+// The first of these that a project has opens from its card.
+const OPEN_LINKS = ["live", "playstore", "figma", "youtube", "docs"];
 
 /* =========================
     STATUS FILTERS CONFIG
@@ -764,19 +763,9 @@ function Projects() {
                     : undefined
                 }
                 externalAction={
-                  getProjectLink(project, [
-                    "live",
-                    "figma",
-                    "youtube",
-                    "docs",
-                  ])
+                  getProjectLink(project, OPEN_LINKS)
                     ? {
-                        href: getProjectLink(project, [
-                          "live",
-                          "figma",
-                          "youtube",
-                          "docs",
-                        ]),
+                        href: getProjectLink(project, OPEN_LINKS),
                       }
                     : undefined
                 }
@@ -1007,9 +996,9 @@ function Projects() {
                       </a>
                     )}
 
-                    {getProjectLink(project, ["live", "figma", "youtube", "docs"]) && (
+                    {getProjectLink(project, OPEN_LINKS) && (
                       <a
-                        href={getProjectLink(project, ["live", "figma", "youtube", "docs"])}
+                        href={getProjectLink(project, OPEN_LINKS)}
                         target="_blank"
                         rel="noreferrer"
                         className="
